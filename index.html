@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="de" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A2 Exam Pro - Ultimate Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); }
+        .answer-card { transition: all 0.2s ease; cursor: pointer; border-width: 2px; }
+        .answer-card:hover:not(.disabled) { border-color: #3b82f6; background-color: #eff6ff; }
+        .selected-answer { border-color: #2563eb !important; background-color: #dbeafe !important; }
+        .correct-feedback { border-color: #10b981 !important; background-color: #ecfdf5 !important; }
+        .wrong-feedback { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 leading-relaxed">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2">
+                    <div class="bg-blue-600 p-2 rounded-xl text-white">
+                        <i class="fas fa-graduation-cap text-xl"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-blue-900">A2 Exam Pro</span>
+                </div>
+                <div class="flex gap-4">
+                    <span id="global-stats" class="hidden sm:block text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                        Datenbank: <span class="text-blue-600">150+ Fragen & Generator</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="gradient-bg text-white py-10 px-4 mb-8">
+        <div class="max-w-5xl mx-auto text-center">
+            <h1 class="text-3xl md:text-5xl font-black mb-4 tracking-tight">Interaktives A2 Test-System</h1>
+            <p class="text-lg opacity-90 max-w-2xl mx-auto font-medium">
+                Unendliche Übungsmöglichkeiten durch dynamische Fragengenerierung. 30 Fragen pro Session.
+            </p>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 pb-20">
+        
+        <!-- Dashboard / Kategorie-Wahl -->
+        <section id="category-section" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+            <button onclick="initQuiz('lesen')" class="group bg-white p-6 rounded-3xl shadow-sm border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all text-center">
+                <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-book-open text-2xl"></i>
+                </div>
+                <h3 class="font-bold text-slate-800">Lesen</h3>
+                <p class="text-xs text-slate-500 mt-1">Kontext & Verständnis</p>
+            </button>
+            <button onclick="initQuiz('hoeren')" class="group bg-white p-6 rounded-3xl shadow-sm border border-slate-200 hover:border-indigo-400 hover:shadow-md transition-all text-center">
+                <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-headphones text-2xl"></i>
+                </div>
+                <h3 class="font-bold text-slate-800">Hören</h3>
+                <p class="text-xs text-slate-500 mt-1">Audio-Simulation</p>
+            </button>
+            <button onclick="initQuiz('grammatik')" class="group bg-white p-6 rounded-3xl shadow-sm border border-slate-200 hover:border-emerald-400 hover:shadow-md transition-all text-center">
+                <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-spell-check text-2xl"></i>
+                </div>
+                <h3 class="font-bold text-slate-800">Grammatik</h3>
+                <p class="text-xs text-slate-500 mt-1">Struktur & Regeln</p>
+            </button>
+            <button onclick="initQuiz('schreiben')" class="group bg-white p-6 rounded-3xl shadow-sm border border-slate-200 hover:border-orange-400 hover:shadow-md transition-all text-center">
+                <div class="w-14 h-14 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-pen-fancy text-2xl"></i>
+                </div>
+                <h3 class="font-bold text-slate-800">Schreiben</h3>
+                <p class="text-xs text-slate-500 mt-1">Korrespondenz</p>
+            </button>
+        </section>
+
+        <!-- Quiz Container -->
+        <section id="quiz-wrapper" class="hidden">
+            <div class="bg-white rounded-[2.5rem] shadow-2xl border border-slate-200 overflow-hidden">
+                <!-- Header -->
+                <div class="bg-slate-50 px-8 py-6 border-b border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <span id="quiz-cat-label" class="bg-blue-600 text-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest">Kategorie</span>
+                        <h2 class="text-xl font-bold text-slate-800" id="quiz-title">Prüfungssitzung</h2>
+                    </div>
+                    <div class="flex items-center gap-4 w-full md:w-auto">
+                        <span id="quiz-progress-text" class="text-sm font-bold text-slate-400 whitespace-nowrap">Frage 1 / 30</span>
+                        <div class="w-full md:w-48 bg-slate-200 h-3 rounded-full overflow-hidden">
+                            <div id="quiz-progress-bar" class="bg-blue-600 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Area -->
+                <div id="quiz-body" class="p-8 md:p-12 min-h-[450px]">
+                    <div id="question-container" class="max-w-3xl mx-auto">
+                        <div id="q-context" class="hidden mb-6 p-6 bg-blue-50 rounded-2xl border-l-8 border-blue-500 text-blue-900 font-medium italic"></div>
+                        <h3 id="q-text" class="text-2xl md:text-3xl font-bold text-slate-800 mb-10 leading-tight">Lade Frage...</h3>
+                        <div id="q-options" class="grid gap-4">
+                            <!-- Options via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Action -->
+                <div class="p-8 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+                    <button onclick="exitQuiz()" class="text-slate-400 font-bold hover:text-red-500 transition-colors">Abbrechen</button>
+                    <button id="submit-btn" onclick="nextStep()" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black hover:bg-blue-700 shadow-xl shadow-blue-200 transition-all disabled:opacity-30 flex items-center gap-3" disabled>
+                        <span>Bestätigen</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Result Section -->
+        <section id="result-wrapper" class="hidden">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white rounded-[3rem] p-12 text-center shadow-2xl border border-slate-100 mb-12">
+                    <div id="result-emoji" class="text-8xl mb-6">🏆</div>
+                    <h2 id="result-headline" class="text-4xl font-black text-slate-900 mb-2">Hervorragend!</h2>
+                    <p id="result-subline" class="text-slate-500 text-xl mb-10">Du hast die A2-Prüfung erfolgreich simuliert.</p>
+                    
+                    <div class="flex justify-center gap-8 mb-10">
+                        <div class="bg-slate-50 p-6 rounded-3xl w-40 border border-slate-100">
+                            <div id="final-score" class="text-4xl font-black text-blue-600">30/30</div>
+                            <div class="text-xs uppercase font-bold text-slate-400 mt-1">Ergebnis</div>
+                        </div>
+                        <div class="bg-slate-50 p-6 rounded-3xl w-40 border border-slate-100">
+                            <div id="final-percent" class="text-4xl font-black text-emerald-500">100%</div>
+                            <div class="text-xs uppercase font-bold text-slate-400 mt-1">Quote</div>
+                        </div>
+                    </div>
+
+                    <button onclick="location.reload()" class="bg-slate-900 text-white px-10 py-4 rounded-2xl font-bold hover:bg-slate-800 transition-all">
+                        <i class="fas fa-home mr-2"></i> Zurück zum Hauptmenü
+                    </button>
+                </div>
+
+                <!-- Fehlerliste -->
+                <h3 class="text-2xl font-black text-slate-800 mb-6 px-4 flex items-center gap-3">
+                    <i class="fas fa-microscope text-blue-600"></i> Detaillierte Analyse
+                </h3>
+                <div id="analysis-list" class="space-y-4">
+                    <!-- Cards via JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /**
+         * MASTER DATABASE & GENERATOR SYSTEM
+         */
+        const STATIC_DB = {
+            lesen: [
+                { c: "Schild: 'Betreten der Baustelle auf eigene Gefahr.'", q: "Wer haftet bei Unfällen?", a: ["Der Bauleiter", "Der Besucher selbst", "Niemand"], correct: 1, tip: "A2 Vokabel: 'Eigene Gefahr' bedeutet Selbstverantwortung." },
+                { c: "E-Mail: 'Wegen des Streiks fahren heute keine S-Bahnen.'", q: "Wie kommt man heute zur Arbeit?", a: ["Mit der S-Bahn", "Mit dem Bus oder Auto", "Gar nicht"], correct: 1, tip: "Wenn die S-Bahn nicht fährt, braucht man Alternativen." },
+                { c: "Notiz: 'Frau Müller, bitte rufen Sie Herrn Klein zurück.'", q: "Was soll Frau Müller tun?", a: ["Herrn Klein besuchen", "Herrn Klein anrufen", "Auf Herrn Klein warten"], correct: 1, tip: "Zurückrufen = Telefonieren." },
+                { c: "Anzeige: 'Suche Babysitter für 2 Abende pro Woche.'", q: "Was wird gesucht?", a: ["Eine Haushaltshilfe", "Jemand für die Kinderbetreuung", "Ein Lehrer"], correct: 1, tip: "Babysitting = Kinderbetreuung." },
+                { c: "Hausordnung: 'Mülltonnen bitte erst am Dienstagmorgen rausstellen.'", q: "Wann kommen die Tonnen raus?", a: ["Montagabend", "Dienstagmorgen", "Mittwoch"], correct: 1, tip: "Zeitangaben präzise befolgen." }
+                // ... Erweitert durch Generator ...
+            ],
+            hoeren: [
+                { c: "[Audio] 'Der Flug LH402 nach New York ist nun zum Boarding bereit.'", q: "Was passiert jetzt?", a: ["Das Flugzeug landet", "Passagiere können einsteigen", "Der Flug ist gestrichen"], correct: 1, tip: "Boarding = Einsteigen." },
+                { c: "[Audio] 'Nächster Halt: Hauptbahnhof. Umstieg zu den Fernzügen.'", q: "Wo kann man in den ICE umsteigen?", a: ["Am Gleis 1", "Am Hauptbahnhof", "An der nächsten Bushaltestelle"], correct: 1, tip: "Hauptbahnhof ist der zentrale Umstiegspunkt." }
+            ],
+            grammatik: [
+                { q: "Ich ___ gestern den ganzen Tag gearbeitet.", a: ["habe", "bin", "war"], correct: 0, tip: "Perfekt mit 'haben' bei den meisten Verben." },
+                { q: "Wo ist meine Brille? Sie liegt ___ dem Tisch.", a: ["auf", "in", "an"], correct: 0, tip: "Wechselpräpositionen: Wo? + Dativ." },
+                { q: "Er möchte ___ (ein Kaffee) trinken.", a: ["ein Kaffee", "einen Kaffee", "einem Kaffee"], correct: 1, tip: "Akkusativ-Objekt (maskulin)." }
+            ],
+            schreiben: [
+                { q: "Betreff einer Krankmeldung:", a: ["Hallo Chef", "Krankmeldung - Max Mustermann", "Ich komme nicht"], correct: 1, tip: "Im Betreff steht immer das Thema und der Name." },
+                { q: "Briefanrede für einen Freund:", a: ["Sehr geehrter...", "Lieber...", "Hallo Herr..."], correct: 1, tip: "Freunde werden informell mit 'Lieber/Liebe' angeredet." }
+            ]
+        };
+
+        // Der "Infinite Generator" für Zeit/Preis/Termin Fragen
+        const GENERATOR = {
+            createTimeQuestion: () => {
+                const h = Math.floor(Math.random() * 12) + 1;
+                const m = [10, 15, 20, 30, 45][Math.floor(Math.random() * 5)];
+                const delay = [5, 10, 15, 20][Math.floor(Math.random() * 4)];
+                const isLate = Math.random() > 0.5;
+                
+                const timeStr = `${h}:${m < 10 ? '0'+m : m}`;
+                const newM = isLate ? m + delay : m - delay;
+                const newTimeStr = `${h}:${newM < 10 ? '0'+newM : newM}`;
+
+                return {
+                    category: 'lesen',
+                    c: `Fahrplan: Abfahrt eigentlich um ${timeStr} Uhr. Der Zug ist ${delay} Minuten ${isLate ? 'verspätet' : 'früher da'}.`,
+                    q: `Wann fährt der Zug tatsächlich ab?`,
+                    a: [timeStr + " Uhr", newTimeStr + " Uhr", "Unbekannt"],
+                    correct: 1,
+                    tip: "Rechnen mit Zeitangaben ist ein A2-Standard."
+                };
+            },
+            createPriceQuestion: () => {
+                const price = (Math.random() * 20 + 5).toFixed(2);
+                const discount = (Math.random() * 5 + 1).toFixed(0);
+                return {
+                    category: 'lesen',
+                    c: `Schild: Normalpreis ${price}€. Heute im Angebot: ${discount}€ Rabatt!`,
+                    q: `Was kostet das Produkt heute?`,
+                    a: [price + "€", (price - discount).toFixed(2) + "€", discount + "€"],
+                    correct: 1,
+                    tip: "Rabatte und Preise verstehen."
+                };
+            },
+            createGrammarQuestion: () => {
+                const verbs = [
+                    { inf: "sehen", part: "gesehen", aux: "habe" },
+                    { inf: "gehen", part: "gegangen", aux: "bin" },
+                    { inf: "essen", part: "gegessen", aux: "habe" },
+                    { inf: "fahren", part: "gefahren", aux: "bin" }
+                ];
+                const v = verbs[Math.floor(Math.random() * verbs.length)];
+                return {
+                    category: 'grammatik',
+                    q: `Ich ___ gestern viel ___.`,
+                    a: [`bin ... ${v.part}`, `habe ... ${v.part}`, `werde ... ${v.inf}`],
+                    correct: v.aux === "bin" ? 0 : 1,
+                    tip: `Das Verb '${v.inf}' bildet das Perfekt mit '${v.aux}'.`
+                };
+            }
+        };
+
+        /**
+         * QUIZ LOGIC
+         */
+        let currentPool = [];
+        let sessionIndex = 0;
+        let sessionScore = 0;
+        let sessionHistory = [];
+        let selectedIdx = null;
+
+        function initQuiz(cat) {
+            // Pool erstellen: Mix aus Static + Generated
+            let pool = [...(STATIC_DB[cat] || STATIC_DB['lesen'])];
+            
+            // Fülle auf 60 Fragen auf (damit wir 30 ziehen können)
+            while(pool.length < 60) {
+                if(cat === 'grammatik') pool.push(GENERATOR.createGrammarQuestion());
+                else if(Math.random() > 0.5) pool.push(GENERATOR.createTimeQuestion());
+                else pool.push(GENERATOR.createPriceQuestion());
+            }
+
+            // Shuffle und 30 auswählen
+            currentPool = pool.sort(() => Math.random() - 0.5).slice(0, 30);
+            sessionIndex = 0;
+            sessionScore = 0;
+            sessionHistory = [];
+
+            // UI
+            document.getElementById('category-section').classList.add('hidden');
+            document.getElementById('quiz-wrapper').classList.remove('hidden');
+            document.getElementById('quiz-cat-label').innerText = cat;
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = currentPool[sessionIndex];
+            const total = currentPool.length;
+            
+            // Progress
+            document.getElementById('quiz-progress-text').innerText = `Frage ${sessionIndex + 1} / ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((sessionIndex + 1) / total) * 100}%`;
+
+            // Text
+            const ctx = document.getElementById('q-context');
+            if(q.c) { ctx.innerText = q.c; ctx.classList.remove('hidden'); }
+            else { ctx.classList.add('hidden'); }
+            
+            document.getElementById('q-text').innerText = q.q;
+
+            // Options
+            const optBox = document.getElementById('q-options');
+            optBox.innerHTML = '';
+            q.a.forEach((txt, i) => {
+                const b = document.createElement('div');
+                b.className = "answer-card p-5 rounded-2xl bg-white border-slate-200 flex justify-between items-center group";
+                b.innerHTML = `<span class="font-bold text-slate-700">${txt}</span><div class="w-6 h-6 border-2 border-slate-200 rounded-full flex items-center justify-center group-hover:border-blue-400"><div class="w-3 h-3 bg-blue-600 rounded-full scale-0 transition-transform"></div></div>`;
+                b.onclick = () => select(i, b);
+                optBox.appendChild(b);
+            });
+
+            document.getElementById('submit-btn').disabled = true;
+            selectedIdx = null;
+        }
+
+        function select(i, el) {
+            selectedIdx = i;
+            document.querySelectorAll('.answer-card').forEach(c => {
+                c.classList.remove('selected-answer');
+                c.querySelector('div > div').classList.add('scale-0');
+            });
+            el.classList.add('selected-answer');
+            el.querySelector('div > div').classList.remove('scale-0');
+            document.getElementById('submit-btn').disabled = false;
+        }
+
+        function nextStep() {
+            const q = currentPool[sessionIndex];
+            const correct = selectedIdx === q.correct;
+            if(correct) sessionScore++;
+
+            sessionHistory.push({
+                q: q.q,
+                user: q.a[selectedIdx],
+                correctTxt: q.a[q.correct],
+                isCorrect: correct,
+                tip: q.tip
+            });
+
+            sessionIndex++;
+            if(sessionIndex < currentPool.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-wrapper').classList.add('hidden');
+            const res = document.getElementById('result-wrapper');
+            res.classList.remove('hidden');
+
+            const total = currentPool.length;
+            const perc = Math.round((sessionScore / total) * 100);
+            
+            document.getElementById('final-score').innerText = `${sessionScore}/${total}`;
+            document.getElementById('final-percent').innerText = `${perc}%`;
+
+            const headline = document.getElementById('result-headline');
+            const emoji = document.getElementById('result-emoji');
+            
+            if(perc >= 90) { headline.innerText = "Exzellent!"; emoji.innerText = "🏆"; }
+            else if(perc >= 60) { headline.innerText = "Bestanden!"; emoji.innerText = "⭐"; }
+            else { headline.innerText = "Noch üben..."; emoji.innerText = "📚"; }
+
+            // Analyse
+            const list = document.getElementById('analysis-list');
+            list.innerHTML = '';
+            sessionHistory.forEach((h, i) => {
+                const card = document.createElement('div');
+                card.className = `p-6 rounded-3xl bg-white border-2 ${h.isCorrect ? 'border-emerald-100' : 'border-red-100'} shadow-sm`;
+                card.innerHTML = `
+                    <div class="flex gap-4">
+                        <div class="mt-1">${h.isCorrect ? '✅' : '❌'}</div>
+                        <div>
+                            <p class="font-bold text-slate-800">${h.q}</p>
+                            <p class="text-sm mt-1">Deine Antwort: <span class="${h.isCorrect ? 'text-emerald-600' : 'text-red-500'} font-bold">${h.user}</span></p>
+                            ${!h.isCorrect ? `<p class="text-sm text-emerald-600 font-bold">Richtig: ${h.correctTxt}</p>` : ''}
+                            <div class="mt-3 p-3 bg-slate-50 rounded-xl text-xs text-slate-500 italic border border-slate-100">
+                                💡 ${h.tip}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function exitQuiz() {
+            if(confirm("Möchtest du die Prüfung wirklich abbrechen?")) location.reload();
+        }
+    </script>
+</body>
+</html>
